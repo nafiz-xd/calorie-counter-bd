@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calorie Counter BD — Deshi Food Calorie Tracker</title>
+<meta name="description" content="Track calories of everyday Bangladeshi food — bhat, dal, mach, mangsho, ruti and more. Approximate values, saved on your device.">
+<style>
+  :root{
+    --cream:#FBF6EA; --cream2:#F4EDDA; --leaf:#1E5B3C; --leaf2:#2E7D4F; --leaf3:#7FB069;
+    --ink:#22301F; --muted:#6B7A63; --amber:#E9A13B; --tomato:#C4552D; --card:#FFFDF6;
+    --ring:#E7DFC8; --shadow:0 6px 24px rgba(34,48,31,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Bengali",sans-serif;
+    background:var(--cream); color:var(--ink); line-height:1.5;
+  }
+  img{max-width:100%;display:block}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit}
+
+  /* ---------- header ---------- */
+  header.hero{
+    background:#1E5B3C;
+    color:#FDFBF3; padding:26px 16px 90px; position:relative; overflow:hidden;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 16px;position:relative;z-index:1}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .leaf-badge{
+    width:52px;height:52px;border-radius:14px;background:#FFF7E0;display:grid;place-items:center;
+    flex:0 0 auto;box-shadow:0 2px 8px rgba(34,48,31,.12);
+  }
+  .brand h1{font-size:clamp(24px,5vw,34px);letter-spacing:.2px;line-height:1.15}
+  .brand h1 span{color:#F6C453}
+  .brand p{opacity:.92;font-size:14px;margin-top:2px}
+  .hero-sub{margin-top:14px;max-width:560px;font-size:15px;opacity:.95}
+
+  main{max-width:1060px;margin:-64px auto 0;padding:0 16px 40px;position:relative;z-index:2}
+
+  /* ---------- dashboard ---------- */
+  .dash{
+    background:var(--card);border-radius:16px;box-shadow:var(--shadow);
+    padding:20px;display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center;
+    border:1px solid #EFE7CF;
+  }
+  .ring-wrap{position:relative;width:190px;height:190px;margin:0 auto}
+  .ring-wrap svg{transform:rotate(-90deg);width:190px;height:190px}
+  .ring-bg{fill:none;stroke:var(--ring);stroke-width:15}
+  .ring-fg{fill:none;stroke:var(--leaf2);stroke-width:15;stroke-linecap:round;
+    transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .ring-center b{font-size:34px;line-height:1;color:var(--leaf)}
+  .ring-center small{color:var(--muted);font-size:12px;margin-top:2px}
+  .ring-center .pct{font-size:13px;font-weight:600;color:var(--amber);margin-top:4px}
+  .dash-stats{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .stat-row{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{
+    flex:1 1 120px;background:var(--cream2);border-radius:14px;padding:12px 14px;min-width:0;
+  }
+  .stat .lbl{font-size:12px;color:var(--muted);font-weight:600}
+  .stat .val{font-size:22px;font-weight:600;color:var(--leaf);white-space:nowrap}
+  .stat .val small{font-size:13px;font-weight:600;color:var(--muted)}
+  .stat.over .val{color:var(--tomato)}
+  .goal-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .goal-row label{font-weight:600;font-size:14px}
+  .goal-row input{
+    width:110px;padding:9px 12px;border:2px solid #D8CBA6;border-radius:10px;font-size:16px;
+    font-weight:600;color:var(--leaf);background:#fff;text-align:center;
+  }
+  .goal-row input:focus{outline:3px solid rgba(46,125,79,.35);border-color:var(--leaf2)}
+  .goal-row .hint{font-size:13px;color:var(--muted)}
+  .date-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .date-row .today-is{font-weight:600;font-size:17px}
+  .date-row input[type=date]{
+    padding:8px 10px;border:2px solid #D8CBA6;border-radius:10px;background:#fff;font-size:14px;color:var(--ink);
+  }
+  .btn{
+    border:none;border-radius:10px;padding:9px 16px;font-weight:600;font-size:14px;
+    background:var(--leaf);color:#fff;transition:background .15s ease;
+  }
+  .btn:hover{background:var(--leaf2)}
+  .btn.ghost{background:#fff;color:var(--leaf);border:2px solid var(--leaf2)}
+  .btn.amber{background:var(--amber);color:#3A2A05}
+  .btn.small{padding:6px 12px;font-size:13px}
+
+  /* ---------- sections ---------- */
+  section{margin-top:26px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .sec-head h2{font-size:21px;color:var(--leaf)}
+  .sec-head p{font-size:13px;color:var(--muted)}
+
+  /* ---------- log ---------- */
+  .log-card{background:var(--card);border:1px solid #EFE7CF;border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .log-empty{padding:26px 18px;text-align:center;color:var(--muted)}
+  .log-item{
+    display:grid;grid-template-columns:52px 1fr auto auto auto;gap:10px;align-items:center;
+    padding:10px 14px;border-bottom:1px solid #F0EAD6;
+  }
+  .log-item:last-child{border-bottom:none}
+  .log-item img{width:52px;height:52px;object-fit:cover;border-radius:12px}
+  .log-item .nm{font-weight:600;font-size:15px}
+  .log-item .sv{font-size:12px;color:var(--muted)}
+  .log-item .kc{font-weight:600;color:var(--leaf);white-space:nowrap}
+  .stepper{display:flex;align-items:center;gap:2px;background:var(--cream2);border-radius:10px;padding:2px}
+  .stepper button{
+    width:28px;height:28px;border:none;border-radius:50%;background:#fff;color:var(--leaf);
+    font-size:17px;font-weight:600;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.12);
+  }
+  .stepper input{
+    width:44px;border:none;background:transparent;text-align:center;font-weight:600;font-size:14px;color:var(--ink);
+  }
+  .stepper input:focus{outline:none}
+  .del-btn{border:none;background:#FBE9E4;color:var(--tomato);width:32px;height:32px;border-radius:50%;font-size:15px;font-weight:600}
+  .del-btn:hover{background:#F8D2C8}
+  .log-foot{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 16px;background:var(--cream2);font-weight:600;
+  }
+  .log-foot .total{font-size:19px;color:var(--leaf)}
+  .log-foot .total small{font-size:13px;color:var(--muted);font-weight:600}
+
+  /* ---------- chart ---------- */
+  .chart-card{background:var(--card);border:1px solid #EFE7CF;border-radius:16px;box-shadow:var(--shadow);padding:18px}
+  .bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:8px}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;height:100%;justify-content:flex-end}
+  .bar-val{font-size:11px;font-weight:600;color:var(--leaf);white-space:nowrap}
+  .bar{
+    width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:#2E7D4F;
+    min-height:4px;transition:height .6s ease;position:relative;
+  }
+  .bar.today{background:#E9A13B}
+  .bar.over{background:#C4552D}
+  .bar-lbl{font-size:11px;color:var(--muted);white-space:nowrap}
+  .goal-line-note{font-size:12px;color:var(--muted);margin-top:10px}
+  .goal-line-note b{color:var(--amber)}
+
+  /* ---------- food grid ---------- */
+  .controls{position:sticky;top:0;z-index:5;background:var(--cream);padding:10px 0 12px;margin:0 -2px}
+  .search-box{display:flex;gap:8px}
+  .search-box input{
+    flex:1;padding:12px 16px;border:2px solid #D8CBA6;border-radius:12px;font-size:15px;background:#fff;color:var(--ink);
+  }
+  .search-box input:focus{outline:3px solid rgba(46,125,79,.3);border-color:var(--leaf2)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{
+    border:2px solid var(--leaf2);background:#fff;color:var(--leaf);border-radius:10px;
+    padding:7px 14px;font-size:13px;font-weight:600;
+  }
+  .chip.active{background:var(--leaf);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .food{
+    background:var(--card);border:1px solid #EFE7CF;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;transition:border-color .15s ease;cursor:pointer;text-align:left;padding:0;
+  }
+  .food:hover{border-color:var(--leaf2)}
+  .food .ph{position:relative;height:150px;overflow:hidden;background:#EFE7CF}
+  .food .ph img{width:100%;height:100%;object-fit:cover}
+  .food .cat-tag{
+    position:absolute;top:10px;left:10px;background:rgba(20,53,45,.85);color:#fff;font-size:11px;
+    font-weight:600;padding:4px 10px;border-radius:8px;letter-spacing:.4px;
+  }
+  .food .kc-tag{
+    position:absolute;bottom:10px;right:10px;background:#FFF7E0;color:#7A4A00;font-size:13px;
+    font-weight:600;padding:4px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .food .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .food .nm{font-size:16px;font-weight:600}
+  .food .bn{font-size:13px;color:var(--muted)}
+  .food .sv{font-size:12px;color:var(--muted);margin-top:2px}
+  .food .add-btn{
+    margin-top:10px;border:none;border-radius:12px;padding:10px;background:var(--leaf);color:#fff;
+    font-weight:600;font-size:14px;
+  }
+  .food .add-btn:hover{background:var(--leaf2)}
+  .no-results{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px 10px}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(24,38,24,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .overlay.open{display:flex}
+  .sheet{
+    background:var(--card);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:0 0 20px;
+    max-height:92vh;overflow:auto;animation:slideUp .25s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+  .sheet img.hero-img{width:100%;height:220px;object-fit:cover}
+  .sheet .pad{padding:16px 20px 0}
+  .sheet h3{font-size:21px;color:var(--leaf);font-weight:600}
+  .sheet .bn{color:var(--muted);font-size:14px}
+  .sheet .per{margin-top:6px;font-size:14px}
+  .sheet .per b{color:var(--leaf)}
+  .sheet .photo-note{font-size:12px;color:var(--muted);font-style:italic;margin-top:6px}
+  .serve-row{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 6px}
+  .serve-row .step-btn{
+    width:46px;height:46px;border-radius:50%;border:2px solid var(--leaf2);background:#fff;color:var(--leaf);
+    font-size:24px;font-weight:600;line-height:1;
+  }
+  .serve-row .serve-num{font-size:30px;font-weight:600;min-width:86px;text-align:center;color:var(--leaf)}
+  .serve-row .serve-num small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .sheet .total-line{text-align:center;font-size:17px;margin:8px 0 14px}
+  .sheet .total-line b{color:var(--tomato);font-size:21px}
+  .sheet .actions{display:flex;gap:10px;padding:0 20px}
+  .sheet .actions .btn{flex:1;padding:13px;font-size:15px}
+
+  /* ---------- toast / note / footer ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#22301F;color:#fff;
+    padding:12px 20px;border-radius:12px;font-weight:600;font-size:14px;z-index:60;opacity:0;
+    transition:transform .3s ease, opacity .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;max-width:92vw;text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0);opacity:1}
+  .note{
+    margin-top:26px;background:#FFF7E0;border:1px dashed #D9B45B;border-radius:16px;padding:14px 16px;
+    font-size:13.5px;color:#5C4A1A;
+  }
+  .note b{color:#7A4A00}
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;padding-bottom:8px}
+  footer b{color:var(--leaf)}
+  #TESTOUT{display:none}
+
+  @media (max-width:640px){
+    .dash{grid-template-columns:1fr;padding:18px 16px}
+    .ring-wrap{width:170px;height:170px}
+    .ring-wrap svg{width:170px;height:170px}
+    .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .food .ph{height:112px}
+    .food .nm{font-size:14px}
+    .food .body{padding:10px}
+    .log-item{grid-template-columns:44px 1fr auto;grid-template-rows:auto auto}
+    .log-item img{width:44px;height:44px;grid-row:1/3}
+    .log-item .kc{grid-column:3;grid-row:1}
+    .log-item .stepper{grid-column:2/3;grid-row:2}
+    .log-item .del-btn{grid-column:3;grid-row:2}
+    .bars{gap:6px}
+  }
+  b,strong{font-weight:600}
+  h1,h2,h3{font-weight:600}
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <div class="leaf-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#1E5B3C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></div>
+      <div>
+        <h1>Calorie Counter <span>BD</span></h1>
+        <p>দেশি খাবারের ক্যালরি হিসাব — সহজ, সুন্দর, আপনার ফোনেই</p>
+      </div>
+    </div>
+    <p class="hero-sub">Bhat, dal, mach, mangsho, ruti — everyday Bangladeshi food, counted in one tap. Pick a food, add servings, and watch your day stay on track.</p>
+  </div>
+</header>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <div class="dash" aria-label="Daily summary">
+    <div class="ring-wrap" role="img" aria-label="Calories consumed versus daily goal">
+      <svg viewBox="0 0 190 190" aria-hidden="true">
+        <circle class="ring-bg" cx="95" cy="95" r="80"/>
+        <circle class="ring-fg" id="ringFg" cx="95" cy="95" r="80"/>
+      </svg>
+      <div class="ring-center">
+        <b id="ringKcal">0</b>
+        <small>kcal eaten</small>
+        <span class="pct" id="ringPct">0% of goal</span>
+      </div>
+    </div>
+
+    <div class="dash-stats">
+      <div class="stat-row">
+        <div class="stat"><div class="lbl">Eaten</div><div class="val"><span id="statEaten">0</span> <small>kcal</small></div></div>
+        <div class="stat" id="statRemainBox"><div class="lbl">Remaining</div><div class="val"><span id="statRemain">2000</span> <small>kcal</small></div></div>
+        <div class="stat"><div class="lbl">Goal</div><div class="val"><span id="statGoal">2000</span> <small>kcal</small></div></div>
+      </div>
+      <div class="goal-row">
+        <label for="goalInput">Daily goal</label>
+        <input type="number" id="goalInput" min="500" max="6000" step="50" value="2000" inputmode="numeric">
+        <span>kcal</span>
+        <span class="hint">Saved on this device automatically.</span>
+      </div>
+      <div class="date-row">
+        <span class="today-is" id="dateLabel">Today</span>
+        <input type="date" id="datePicker" aria-label="View another day">
+        <button class="btn ghost small" id="backTodayBtn" hidden>← Back to today</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TODAY'S LOG ============ -->
+  <section aria-label="Food log">
+    <div class="sec-head"><h2>Today's Log</h2><p id="logSub">What you ate today</p></div>
+    <div class="log-card">
+      <div id="logList"></div>
+      <div class="log-foot">
+        <span>Total <span class="total" id="logTotal">0 kcal</span></span>
+        <button class="btn amber small" id="clearDayBtn">Clear this day</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7-DAY CHART ============ -->
+  <section aria-label="Last 7 days">
+    <div class="sec-head"><h2>Last 7 Days</h2><p>Daily totals vs your goal</p></div>
+    <div class="chart-card">
+      <div class="bars" id="chartBars"></div>
+      <p class="goal-line-note">Amber bar = today. <b>Goal: <span id="chartGoal">2000</span> kcal/day.</b> Bars above the goal turn red.</p>
+    </div>
+  </section>
+
+  <!-- ============ FOOD GRID ============ -->
+  <section aria-label="Foods">
+    <div class="sec-head"><h2>Deshi Foods</h2><p>Tap a food, choose servings, add it to your log</p></div>
+    <div class="controls">
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="Search — bhat, dal, mach, ruti…" aria-label="Search foods" autocomplete="off">
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Category filter"></div>
+    </div>
+    <div class="grid" id="foodGrid"></div>
+  </section>
+
+  <div class="note">
+    <b>Honest note:</b> Calorie values here are <b>approximate averages</b> from standard nutrition references (USDA FoodData Central, Bangladesh food composition tables and commonly published values). Real calories vary with recipe, oil, portion size and cooking method. This app is a rough guide only — <b>not medical advice</b>. For a diet or health condition, please consult a doctor or registered dietitian.
+  </div>
+
+  <footer>Built by <b>Nafiz Bin Azad</b> · Calorie Counter BD · Photos: Wikimedia Commons / Openverse (CC-licensed)</footer>
+</main>
+
+<!-- ============ ADD MODAL ============ -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalName">
+  <div class="sheet">
+    <img class="hero-img" id="modalImg" src="" alt="">
+    <div class="pad">
+      <h3 id="modalName"></h3>
+      <div class="bn" id="modalBn"></div>
+      <div class="per" id="modalPer"></div>
+      <div class="photo-note" id="modalPhotoNote"></div>
+      <div class="serve-row">
+        <button class="step-btn" id="serveMinus" aria-label="Fewer servings">−</button>
+        <div class="serve-num"><span id="serveNum">1</span><small>serving(s)</small></div>
+        <button class="step-btn" id="servePlus" aria-label="More servings">+</button>
+      </div>
+      <div class="total-line">Total: <b id="modalTotal">0 kcal</b></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="modalCancel">Cancel</button>
+      <button class="btn" id="modalAdd">Add to log</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="TESTOUT"></div>
+
+<script>
+"use strict";
+/* ================= DATA =================
+   Calories are standard published averages per serving.
+   Sources: USDA FoodData Central; Bangladesh FCT; common references.
+   All values are approximate — see the honest note in the UI. */
+var FOODS = [
+  {id:"bhat",     name:"Sada Bhat",        bn:"সাদা ভাত",            cat:"bhat",        serving:"1 cup, cooked", kcal:205, img:"images/bhat.jpg",     note:""},
+  {id:"khichuri", name:"Khichuri",         bn:"খিচুড়ি",             cat:"bhat",        serving:"1 cup",           kcal:230, img:"images/khichuri.jpg", note:"Photo shows khichuri served with an omelette."},
+  {id:"biryani",  name:"Kacchi Biryani",   bn:"কাচ্চি বিরিয়ানি",     cat:"bhat",        serving:"1 plate",         kcal:450, img:"images/biryani.jpg",  note:""},
+  {id:"dal",      name:"Mosur Dal",        bn:"মসুর ডাল",            cat:"dal-sabzi",   serving:"1 cup, cooked",   kcal:115, img:"images/dal.jpg",     note:"Photo shows dal served over rice."},
+  {id:"sabzi",    name:"Mixed Sabzi",      bn:"মিক্সড সবজি",         cat:"dal-sabzi",   serving:"1 cup",           kcal:90,  img:"images/sabzi.jpg",   note:""},
+  {id:"alu",      name:"Alu Bhorta",       bn:"আলু ভর্তা",           cat:"dal-sabzi",   serving:"½ cup",           kcal:110, img:"images/alu.jpg",     note:""},
+  {id:"rui",      name:"Rui Mach Curry",   bn:"রুই মাছের ঝোল",       cat:"mach-mangsho",serving:"100 g",           kcal:120, img:"images/rui.jpg",     note:""},
+  {id:"ilish",    name:"Ilish Bhapa",      bn:"ইলিশ ভাপা",           cat:"mach-mangsho",serving:"100 g",           kcal:180, img:"images/ilish.jpg",   note:""},
+  {id:"chicken",  name:"Chicken Curry",    bn:"মুরগির ঝোল",         cat:"mach-mangsho",serving:"100 g",           kcal:165, img:"images/chicken.jpg", note:""},
+  {id:"beef",     name:"Gorur Mangsho",    bn:"গরুর মাংস",           cat:"mach-mangsho",serving:"100 g",           kcal:210, img:"images/beef.jpg",    note:"Photo shows a Thai-style beef curry."},
+  {id:"dim",      name:"Dim (Boiled Egg)", bn:"সেদ্ধ ডিম",           cat:"mach-mangsho",serving:"1 pc",            kcal:70,  img:"images/dim.jpg",     note:""},
+  {id:"omelette", name:"Dim Bhaji",        bn:"ডিম ভাজি / অমলেট",    cat:"mach-mangsho",serving:"1 pc",            kcal:95,  img:"images/omelette.jpg",note:"Photo shows an omelette with home fries."},
+  {id:"roti",     name:"Roti",             bn:"রুটি",                cat:"ruti",        serving:"1 pc",            kcal:70,  img:"images/roti.jpg",    note:""},
+  {id:"paratha",  name:"Paratha",          bn:"পরোটা",               cat:"ruti",        serving:"1 pc",            kcal:180, img:"images/paratha.jpg", note:""},
+  {id:"singara",  name:"Singara",          bn:"সিঙ্গারা",            cat:"snacks",      serving:"1 pc",            kcal:120, img:"images/singara.jpg", note:"Photo shows potato samosas — same as singara."},
+  {id:"fuchka",   name:"Fuchka",           bn:"ফুচকা",               cat:"snacks",      serving:"1 plate (8 pc)",  kcal:200, img:"images/fuchka.jpg",  note:"Photo shows a fuchka street stall."},
+  {id:"doi",      name:"Tok Doi Bowl",     bn:"টক দই",               cat:"snacks",      serving:"1 cup",           kcal:120, img:"images/doi.jpg",     note:""},
+  {id:"cha",      name:"Dudh Cha",         bn:"দুধ চা",              cat:"drinks",      serving:"1 cup",           kcal:90,  img:"images/cha.jpg",     note:""}
+];
+var CATS = [
+  {id:"all", label:"All"},
+  {id:"bhat", label:"Bhat"},
+  {id:"dal-sabzi", label:"Dal & Sabzi"},
+  {id:"mach-mangsho", label:"Mach & Mangsho"},
+  {id:"ruti", label:"Ruti"},
+  {id:"snacks", label:"Snacks"},
+  {id:"drinks", label:"Drinks"}
+];
+var CAT_LABEL = {};
+CATS.forEach(function(c){ CAT_LABEL[c.id] = c.label; });
+
+/* ================= STORAGE ================= */
+var PREFIX = "calbd_";
+function logKey(dateStr){ return PREFIX + "log_" + dateStr; }
+function loadLog(dateStr){
+  try { return JSON.parse(localStorage.getItem(logKey(dateStr)) || "[]"); }
+  catch(e){ return []; }
+}
+function saveLog(dateStr, entries){
+  localStorage.setItem(logKey(dateStr), JSON.stringify(entries));
+}
+function loadGoal(){
+  var g = parseInt(localStorage.getItem(PREFIX + "goal") || "2000", 10);
+  return (isFinite(g) && g >= 500 && g <= 6000) ? g : 2000;
+}
+function saveGoal(g){ localStorage.setItem(PREFIX + "goal", String(g)); }
+
+/* ================= STATE ================= */
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+var state = {
+  viewDate: todayStr(),
+  goal: loadGoal(),
+  cat: "all",
+  query: "",
+  modalFood: null,
+  modalServings: 1
+};
+function foodById(id){ for (var i=0;i<FOODS.length;i++) if (FOODS[i].id===id) return FOODS[i]; return null; }
+function dayTotal(dateStr){
+  return loadLog(dateStr).reduce(function(s,e){ return s + e.kcal * e.servings; }, 0);
+}
+function fmtDate(iso){
+  var d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+}
+
+/* ================= RENDER: GRID ================= */
+var gridEl = document.getElementById("foodGrid");
+var chipsEl = document.getElementById("chips");
+function renderChips(){
+  chipsEl.innerHTML = "";
+  CATS.forEach(function(c){
+    var b = document.createElement("button");
+    b.className = "chip" + (state.cat === c.id ? " active" : "");
+    b.textContent = c.label;
+    b.setAttribute("data-cat", c.id);
+    b.addEventListener("click", function(){ state.cat = c.id; renderChips(); renderGrid(); });
+    chipsEl.appendChild(b);
+  });
+}
+function renderGrid(){
+  var q = state.query.trim().toLowerCase();
+  var list = FOODS.filter(function(f){
+    var okCat = state.cat === "all" || f.cat === state.cat;
+    var okQ = !q || f.name.toLowerCase().indexOf(q) !== -1 || f.bn.indexOf(q) !== -1 ||
+              f.serving.toLowerCase().indexOf(q) !== -1;
+    return okCat && okQ;
+  });
+  gridEl.innerHTML = "";
+  if (!list.length){
+    var div = document.createElement("div");
+    div.className = "no-results";
+    div.textContent = "No food matches that search. Try “bhat”, “dal” or “mach”.";
+    gridEl.appendChild(div);
+    return;
+  }
+  list.forEach(function(f){
+    var card = document.createElement("button");
+    card.className = "food";
+    card.setAttribute("data-food", f.id);
+    card.setAttribute("aria-label", f.name + ", " + f.kcal + " kcal per " + f.serving);
+    card.innerHTML =
+      '<span class="ph"><img src="' + f.img + '" alt="' + f.name + '" loading="lazy">' +
+      '<span class="cat-tag">' + CAT_LABEL[f.cat] + '</span>' +
+      '<span class="kc-tag">' + f.kcal + ' kcal</span></span>' +
+      '<span class="body"><span class="nm">' + f.name + '</span>' +
+      '<span class="bn">' + f.bn + '</span>' +
+      '<span class="sv">per ' + f.serving + '</span>' +
+      '<span class="add-btn" data-add="' + f.id + '">+ Add to log</span></span>';
+    card.addEventListener("click", function(){ openModal(f); });
+    gridEl.appendChild(card);
+  });
+}
+
+/* ================= RENDER: LOG ================= */
+var logListEl = document.getElementById("logList");
+function renderLog(){
+  var entries = loadLog(state.viewDate);
+  var isToday = state.viewDate === todayStr();
+  document.getElementById("dateLabel").textContent = isToday ? "Today" : fmtDate(state.viewDate);
+  document.getElementById("logSub").textContent = isToday ? "What you ate today" : "Log for " + fmtDate(state.viewDate);
+  document.getElementById("backTodayBtn").hidden = isToday;
+  document.getElementById("datePicker").value = state.viewDate;
+  logListEl.innerHTML = "";
+  if (!entries.length){
+    var em = document.createElement("div");
+    em.className = "log-empty";
+    em.innerHTML = 'No food logged for this day yet.<br>Tap a food below to add it.';
+    logListEl.appendChild(em);
+  }
+  entries.forEach(function(e, idx){
+    var f = foodById(e.id);
+    if (!f) return;
+    var row = document.createElement("div");
+    row.className = "log-item";
+    row.setAttribute("data-log-idx", idx);
+    row.innerHTML =
+      '<img src="' + f.img + '" alt="">' +
+      '<div><div class="nm">' + f.name + '</div><div class="sv">' + f.serving + ' × ' + e.servings + ' = ' + Math.round(f.kcal * e.servings) + ' kcal</div></div>' +
+      '<span class="kc">' + Math.round(f.kcal * e.servings) + ' kcal</span>' +
+      '<span class="stepper"><button data-dec="' + idx + '" aria-label="Fewer servings">−</button>' +
+      '<input type="number" min="0.5" max="20" step="0.5" value="' + e.servings + '" data-serv="' + idx + '" aria-label="Servings">' +
+      '<button data-inc="' + idx + '" aria-label="More servings">+</button></span>' +
+      '<button class="del-btn" data-del="' + idx + '" aria-label="Remove ' + f.name + '">✕</button>';
+    logListEl.appendChild(row);
+  });
+  var total = dayTotal(state.viewDate);
+  document.getElementById("logTotal").textContent = Math.round(total) + " kcal";
+  renderDash(total);
+  renderChart();
+}
+function renderDash(total){
+  var goal = state.goal;
+  var pct = goal > 0 ? Math.min(total / goal, 1) : 0;
+  var C = 2 * Math.PI * 80; // ≈ 502.65
+  var fg = document.getElementById("ringFg");
+  fg.style.strokeDasharray = C.toFixed(1);
+  fg.style.strokeDashoffset = (C * (1 - pct)).toFixed(1);
+  document.getElementById("ringKcal").textContent = Math.round(total);
+  document.getElementById("ringPct").textContent = Math.round((total / goal) * 100) + "% of goal";
+  document.getElementById("statEaten").textContent = Math.round(total);
+  document.getElementById("statGoal").textContent = goal;
+  var remain = goal - total;
+  var remEl = document.getElementById("statRemain");
+  remEl.textContent = Math.round(Math.abs(remain));
+  document.getElementById("statRemainBox").classList.toggle("over", remain < 0);
+  remEl.parentElement.previousElementSibling.textContent = remain < 0 ? "Over goal" : "Remaining";
+  document.getElementById("chartGoal").textContent = goal;
+}
+
+/* ================= RENDER: CHART ================= */
+function renderChart(){
+  var wrap = document.getElementById("chartBars");
+  wrap.innerHTML = "";
+  var days = [];
+  var today = new Date();
+  for (var i = 6; i >= 0; i--){
+    var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    var iso = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    days.push({iso: iso, label: d.toLocaleDateString("en-GB", {weekday:"short"}), total: dayTotal(iso), isToday: i === 0});
+  }
+  var maxV = Math.max.apply(null, days.map(function(x){ return x.total; }).concat([state.goal]));
+  if (maxV <= 0) maxV = 1;
+  days.forEach(function(x){
+    var col = document.createElement("div");
+    col.className = "bar-col";
+    var h = Math.max(x.total > 0 ? 4 : 2, Math.round((x.total / maxV) * 120));
+    var cls = "bar" + (x.isToday ? " today" : "") + (x.total > state.goal ? " over" : "");
+    col.innerHTML = '<span class="bar-val">' + (x.total > 0 ? Math.round(x.total) : "") + '</span>' +
+      '<div class="' + cls + '" style="height:' + h + 'px" title="' + x.label + ': ' + Math.round(x.total) + ' kcal"></div>' +
+      '<span class="bar-lbl">' + x.label + '</span>';
+    wrap.appendChild(col);
+  });
+}
+
+/* ================= MODAL ================= */
+var overlay = document.getElementById("overlay");
+function openModal(f){
+  state.modalFood = f;
+  state.modalServings = 1;
+  document.getElementById("modalImg").src = f.img;
+  document.getElementById("modalImg").alt = f.name;
+  document.getElementById("modalName").textContent = f.name;
+  document.getElementById("modalBn").textContent = f.bn + " · " + CAT_LABEL[f.cat];
+  document.getElementById("modalPer").innerHTML = "<b>" + f.kcal + " kcal</b> per " + f.serving + " (approx.)";
+  document.getElementById("modalPhotoNote").textContent = f.note || "";
+  updateModal();
+  overlay.classList.add("open");
+}
+function closeModal(){ overlay.classList.remove("open"); state.modalFood = null; }
+function updateModal(){
+  var f = state.modalFood;
+  if (!f) return;
+  document.getElementById("serveNum").textContent = state.modalServings;
+  document.getElementById("modalTotal").textContent = Math.round(f.kcal * state.modalServings) + " kcal";
+}
+function addCurrentToLog(){
+  var f = state.modalFood;
+  if (!f) return;
+  var entries = loadLog(state.viewDate);
+  var found = null;
+  for (var i = 0; i < entries.length; i++) if (entries[i].id === f.id){ found = entries[i]; break; }
+  if (found) found.servings = Math.round((found.servings + state.modalServings) * 2) / 2;
+  else entries.push({id: f.id, servings: state.modalServings, kcal: f.kcal});
+  saveLog(state.viewDate, entries);
+  closeModal();
+  renderLog();
+  showToast("Added " + f.name + " × " + state.modalServings + " ✓");
+}
+document.getElementById("serveMinus").addEventListener("click", function(){
+  state.modalServings = Math.max(0.5, Math.round((state.modalServings - 0.5) * 2) / 2);
+  updateModal();
+});
+document.getElementById("servePlus").addEventListener("click", function(){
+  state.modalServings = Math.min(20, Math.round((state.modalServings + 0.5) * 2) / 2);
+  updateModal();
+});
+document.getElementById("modalCancel").addEventListener("click", closeModal);
+document.getElementById("modalAdd").addEventListener("click", addCurrentToLog);
+overlay.addEventListener("click", function(e){ if (e.target === overlay) closeModal(); });
+
+/* ================= LOG EVENTS (delegated) ================= */
+logListEl.addEventListener("click", function(e){
+  var t = e.target;
+  var idx = null;
+  if (t.hasAttribute("data-del")) idx = parseInt(t.getAttribute("data-del"), 10);
+  else if (t.hasAttribute("data-inc")) idx = parseInt(t.getAttribute("data-inc"), 10);
+  else if (t.hasAttribute("data-dec")) idx = parseInt(t.getAttribute("data-dec"), 10);
+  else return;
+  var entries = loadLog(state.viewDate);
+  if (idx === null || !entries[idx]) return;
+  if (t.hasAttribute("data-del")){
+    entries.splice(idx, 1);
+    saveLog(state.viewDate, entries);
+    renderLog();
+    showToast("Removed from log");
+  } else {
+    var delta = t.hasAttribute("data-inc") ? 0.5 : -0.5;
+    entries[idx].servings = Math.max(0.5, Math.min(20, Math.round((entries[idx].servings + delta) * 2) / 2));
+    saveLog(state.viewDate, entries);
+    renderLog();
+  }
+});
+logListEl.addEventListener("change", function(e){
+  var t = e.target;
+  if (!t.hasAttribute("data-serv")) return;
+  var idx = parseInt(t.getAttribute("data-serv"), 10);
+  var entries = loadLog(state.viewDate);
+  if (!entries[idx]) return;
+  var v = parseFloat(t.value);
+  if (!isFinite(v) || v < 0.5) v = 0.5;
+  if (v > 20) v = 20;
+  entries[idx].servings = Math.round(v * 2) / 2;
+  saveLog(state.viewDate, entries);
+  renderLog();
+});
+document.getElementById("clearDayBtn").addEventListener("click", function(){
+  if (!loadLog(state.viewDate).length) return;
+  if (window.confirm("Clear all food for " + fmtDate(state.viewDate) + "?")){
+    saveLog(state.viewDate, []);
+    renderLog();
+    showToast("Day cleared");
+  }
+});
+
+/* ================= GOAL / DATE / SEARCH ================= */
+var goalInput = document.getElementById("goalInput");
+goalInput.value = state.goal;
+goalInput.addEventListener("change", function(){
+  var v = parseInt(goalInput.value, 10);
+  if (!isFinite(v) || v < 500) v = 500;
+  if (v > 6000) v = 6000;
+  state.goal = v;
+  goalInput.value = v;
+  saveGoal(v);
+  renderLog();
+  showToast("Daily goal set to " + v + " kcal");
+});
+document.getElementById("datePicker").addEventListener("change", function(e){
+  var v = e.target.value;
+  if (!v) return;
+  if (v > todayStr()){ showToast("Future dates are not available yet"); e.target.value = state.viewDate; return; }
+  state.viewDate = v;
+  renderLog();
+});
+document.getElementById("backTodayBtn").addEventListener("click", function(){
+  state.viewDate = todayStr();
+  renderLog();
+});
+document.getElementById("searchInput").addEventListener("input", function(e){
+  state.query = e.target.value;
+  renderGrid();
+});
+
+/* ================= TOAST ================= */
+var toastTimer = null;
+function showToast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+
+/* ================= INIT ================= */
+renderChips();
+renderGrid();
+renderLog();
+
+/* ================= SELF-TEST (?selftest=1) =================
+   Drives the real UI with real clicks and writes results to #TESTOUT.
+   Modes: ?selftest=1 (full test), ?selftest=seed (seed 2 foods, for reload test). */
+var ERRORS = [];
+window.addEventListener("error", function(e){ ERRORS.push(String(e.message)); });
+function testOut(obj){
+  var el = document.getElementById("TESTOUT");
+  el.style.display = "block";
+  el.textContent = "TESTOUT " + JSON.stringify(obj);
+}
+function q(sel){ return document.querySelector(sel); }
+function click(el){ if (el) el.dispatchEvent(new MouseEvent("click", {bubbles:true, cancelable:true})); }
+function runSelfTest(){
+  var R = {errors: ERRORS};
+  try {
+    // fresh start
+    Object.keys(localStorage).forEach(function(k){ if (k.indexOf(PREFIX) === 0) localStorage.removeItem(k); });
+    state.goal = 2000; state.viewDate = todayStr(); state.cat = "all"; state.query = "";
+    goalInput.value = 2000; renderChips(); renderGrid(); renderLog();
+
+    // 1. add Bhat x2 via real UI clicks
+    click(q('[data-add="bhat"]'));
+    R.modalOpen = overlay.classList.contains("open");
+    click(q("#servePlus")); // 1 -> 1.5
+    click(q("#servePlus")); // 1.5 -> 2
+    R.modalServings = state.modalServings;
+    R.modalTotalText = q("#modalTotal").textContent;
+    click(q("#modalAdd"));
+    // 2. add Chicken Curry x1
+    click(q('[data-add="chicken"]'));
+    click(q("#modalAdd"));
+    var total = dayTotal(state.viewDate);
+    R.totalAfterAdds = total;
+    R.expectedAfterAdds = 2 * 205 + 1 * 165; // 575
+    R.logRows = q("#logList").querySelectorAll(".log-item").length;
+    R.logTotalText = q("#logTotal").textContent;
+
+    // 3. goal / remaining math
+    goalInput.value = "2000";
+    goalInput.dispatchEvent(new Event("change", {bubbles:true}));
+    R.goal = state.goal;
+    R.remainingText = q("#statRemain").textContent;
+    R.expectedRemaining = 2000 - 575; // 1425
+    R.ringPct = q("#ringPct").textContent;
+
+    // 4. edit servings of first entry (Bhat 2 -> 1) via its input
+    var servInput = q('[data-serv="0"]');
+    servInput.value = "1";
+    servInput.dispatchEvent(new Event("change", {bubbles:true}));
+    R.totalAfterEdit = dayTotal(state.viewDate);
+    R.expectedAfterEdit = 1 * 205 + 1 * 165; // 370
+
+    // 5. delete chicken (now index 1)
+    click(q('[data-del="1"]'));
+    R.totalAfterDelete = dayTotal(state.viewDate);
+    R.expectedAfterDelete = 205;
+
+    // 6. persistence: data in localStorage, reload render from storage
+    var stored = JSON.parse(localStorage.getItem(logKey(state.viewDate)) || "[]");
+    R.storedEntries = stored.length;
+    R.storedTotal = stored.reduce(function(s,e){ return s + e.kcal * e.servings; }, 0);
+    renderLog(); // re-render from storage = simulated reload
+    R.totalAfterRerender = dayTotal(state.viewDate);
+
+    // 7. search + filter
+    state.query = "dal"; renderGrid();
+    R.searchDalCount = q("#foodGrid").querySelectorAll(".food").length;
+    state.query = ""; state.cat = "ruti"; renderChips(); renderGrid();
+    R.filterRutiCount = q("#foodGrid").querySelectorAll(".food").length;
+    state.cat = "all"; renderChips(); renderGrid();
+
+    // 8. images: all local, all loaded
+    var imgs = Array.prototype.slice.call(document.querySelectorAll("#foodGrid img"));
+    R.gridImages = imgs.length;
+    R.imagesLoaded = imgs.filter(function(im){ return im.complete && im.naturalWidth > 0; }).length;
+    R.imagesRelative = FOODS.every(function(f){ return f.img.indexOf("images/") === 0 && f.img.indexOf("http") === -1; });
+    R.foodCount = FOODS.length;
+
+    // 9. overflow at current viewport
+    R.scrollWidth = document.documentElement.scrollWidth;
+    R.innerWidth = window.innerWidth;
+    R.noOverflow = document.documentElement.scrollWidth <= window.innerWidth;
+
+    // 10. chart bars
+    R.chartBars = q("#chartBars").querySelectorAll(".bar-col").length;
+
+    R.pass = R.totalAfterAdds === 575 && R.remainingText === "1425" &&
+             R.totalAfterEdit === 370 && R.totalAfterDelete === 205 &&
+             R.storedTotal === 205 && R.totalAfterRerender === 205 &&
+             R.imagesLoaded === R.gridImages && R.noOverflow && ERRORS.length === 0 &&
+             R.chartBars === 7 && R.searchDalCount >= 1 && R.filterRutiCount === 2;
+  } catch (err) {
+    R.exception = String(err && err.stack || err);
+    R.pass = false;
+  }
+  R.errors = ERRORS;
+  testOut(R);
+}
+function runSeed(){
+  Object.keys(localStorage).forEach(function(k){ if (k.indexOf(PREFIX) === 0) localStorage.removeItem(k); });
+  saveGoal(2000);
+  saveLog(todayStr(), [
+    {id:"bhat", servings:2, kcal:205},
+    {id:"chicken", servings:1, kcal:165}
+  ]);
+  renderLog();
+  testOut({seeded: true, total: dayTotal(todayStr()), expected: 575, date: todayStr()});
+}
+var params = new URLSearchParams(location.search);
+if (params.get("selftest") === "1") setTimeout(runSelfTest, 600);
+else if (params.get("selftest") === "seed") setTimeout(runSeed, 400);
+</script>
+</body>
+</html>
